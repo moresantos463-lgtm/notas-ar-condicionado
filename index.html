@@ -1,0 +1,2910 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Notas Ar">
+  <meta name="description" content="Emissor rápido de Orçamentos, Notas de Entrada e Recibos de Saída para Técnicos de Ar-Condicionado.">
+  <title>Notas Ar-Condicionado — Entrada e Saída</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <!-- Biblioteca opcional para download direto em PDF quando online; funciona 100% offline via impressão PDF nativa -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+
+      /* Tema dinâmico conforme Entrada vs Saída */
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --accent-soft: #e0f2fe;
+      --accent-border: #7dd3fc;
+      --accent-text: #0c4a6e;
+
+      --whatsapp: #16a34a;
+      --whatsapp-dark: #15803d;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body[data-mode="saida"] {
+      --accent: #059669;
+      --accent-dark: #047857;
+      --accent-soft: #d1fae5;
+      --accent-border: #6ee7b7;
+      --accent-text: #064e3b;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      font-size: 1rem;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Cabeçalho Principal */
+    .topbar {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-top {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-top:hover {
+      background-color: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .btn-top:active {
+      transform: scale(0.97);
+    }
+
+    .badge-count {
+      background-color: var(--accent);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 420px) {
+      .topbar-inner {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .brand {
+        gap: 8px;
+      }
+
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+      }
+
+      .brand-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .brand-title {
+        font-size: 0.94rem;
+      }
+
+      .brand-sub {
+        font-size: 0.72rem;
+      }
+
+      .topbar-actions {
+        gap: 6px;
+      }
+
+      .btn-top {
+        min-height: 38px;
+        padding: 6px 9px;
+        font-size: 0.82rem;
+        gap: 4px;
+      }
+
+      .badge-count {
+        font-size: 0.7rem;
+        padding: 1px 5px;
+      }
+    }
+
+    /* Container Principal */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Alerta discreto de primeiro acesso */
+    .setup-banner {
+      background-color: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: #92400e;
+    }
+
+    .setup-banner[hidden] {
+      display: none;
+    }
+
+    .setup-banner-btn {
+      background-color: #d97706;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    /* Cartões / Blocos */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .block-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .block-step {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 0.8rem;
+      font-weight: 800;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* BLOCO 1: Tipo de Nota */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 380px) {
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 76px;
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 1rem;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .mode-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    body[data-mode="saida"] .mode-btn[aria-pressed="true"] {
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .note-live-header {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .note-live-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .note-live-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+
+    .note-num-pill {
+      font-size: 0.8rem;
+      font-weight: 800;
+      background-color: rgba(255, 255, 255, 0.8);
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .note-live-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      opacity: 0.92;
+    }
+
+    /* Formulários e Campos */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 580px) {
+      .fields-grid.two-cols {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .input-control {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-main);
+      font-size: 1.05rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-control::placeholder {
+      color: #94a3b8;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* BLOCO 3: Botões de Atalho + Textarea */
+    .shortcuts-section {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.82rem;
+      color: var(--text-light);
+      margin: 0;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.12s, border-color 0.12s, transform 0.1s;
+    }
+
+    .chip-btn.chip-service {
+      background-color: #f0f9ff;
+      border-color: #bae6fd;
+      color: #0369a1;
+    }
+
+    .chip-btn.chip-btu {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .chip-btn:active,
+    .chip-btn.chip-flash {
+      transform: scale(0.95);
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    textarea.input-control {
+      min-height: 132px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* BLOCO 4: Valor e Forma de Pagamento */
+    .currency-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .currency-prefix {
+      position: absolute;
+      left: 14px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+
+    .currency-input {
+      padding-left: 48px;
+      padding-right: 44px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-height: 58px;
+      color: var(--text-main);
+    }
+
+    .clear-val-btn {
+      position: absolute;
+      right: 8px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-light);
+      display: grid;
+      place-items: center;
+    }
+
+    .clear-val-btn:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .payment-label {
+      margin-top: 14px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .payment-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .pay-btn {
+      min-height: 58px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.98rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .pay-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .pay-btn:active {
+      transform: scale(0.97);
+    }
+
+    .pay-btn[aria-pressed="true"] {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Ações Finais */
+    .actions-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .primary-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 580px) {
+      .primary-actions-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn-action {
+      min-height: 62px;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      border: none;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      transition: transform 0.12s, filter 0.15s, background-color 0.2s;
+    }
+
+    .btn-action svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .btn-action:hover {
+      filter: brightness(1.04);
+    }
+
+    .btn-action:active {
+      transform: scale(0.98);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-pdf {
+      background-color: var(--accent);
+    }
+
+    .btn-whatsapp {
+      background-color: var(--whatsapp);
+    }
+
+    .secondary-actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-new-note {
+      flex: 1;
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-new-note:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-new-note:active {
+      transform: scale(0.98);
+    }
+
+    .btn-print-native {
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-print-native:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    /* Histórico de Notas */
+    .history-card {
+      margin-top: 6px;
+      scroll-margin-top: 74px;
+      transition: box-shadow 0.25s, border-color 0.25s;
+    }
+
+    .history-card.is-highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-light);
+      font-size: 0.92rem;
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item.is-active {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    @media (min-width: 540px) {
+      .history-item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .history-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .history-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .history-badge.entrada {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .history-badge.saida {
+      background-color: #d1fae5;
+      color: #047857;
+    }
+
+    .history-date {
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+
+    .history-client {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+      margin: 0 0 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-summary {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-hist {
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    .btn-hist.reopen {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-hist.delete {
+      border-color: #fecaca;
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      flex: 0 0 auto;
+    }
+
+    .btn-clear-history {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-clear-history:hover {
+      background-color: var(--danger-soft);
+    }
+
+    /* Dialogs Nativos (Seguindo Modern Web Guidance) */
+    dialog {
+      width: min(calc(100vw - 20px), 500px);
+      max-width: calc(100vw - 20px);
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+      margin: auto;
+      border: none;
+      border-radius: var(--radius-lg);
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+
+    dialog > form {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+    }
+
+    .dialog-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .dialog-close-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .dialog-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .backup-section {
+      margin-top: 2px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .backup-caption {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-light);
+    }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-backup {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .btn-backup:hover {
+      background-color: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .btn-backup:active {
+      transform: scale(0.98);
+    }
+
+    .dialog-footer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border-soft);
+      background-color: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 400px) {
+      .dialog-header {
+        padding: 13px 14px;
+      }
+
+      .dialog-title {
+        font-size: 1.02rem;
+      }
+
+      .dialog-body {
+        padding: 14px;
+        gap: 12px;
+      }
+
+      .backup-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .dialog-footer {
+        padding: 12px 14px;
+        gap: 8px;
+      }
+
+      .dialog-footer .btn-dialog {
+        flex: 1 1 auto;
+        padding: 10px 12px;
+        font-size: 0.9rem;
+        text-align: center;
+      }
+    }
+
+    .btn-dialog {
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.96rem;
+      border: 1px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-main);
+    }
+
+    .btn-dialog.primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-dialog.danger {
+      background-color: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    /* Toast de Feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ============================================================
+       LAYOUT DO RECIBO / NOTA EM PDF E IMPRESSÃO (@media print)
+       ============================================================ */
+    .pdf-stage {
+      display: none;
+    }
+
+    .pdf-stage.is-capturing {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #f8fafc;
+      overflow: auto;
+      padding: 16px;
+    }
+
+    .pdf-capturing-banner {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+
+    .pdf-stage.is-capturing .receipt-sheet {
+      width: 740px;
+      min-width: 740px;
+      max-width: none;
+    }
+
+    .receipt-sheet {
+      width: 740px;
+      max-width: 100%;
+      background-color: #ffffff;
+      color: #0f172a;
+      padding: 32px 36px;
+      font-family: var(--font-sans);
+      border: 1px solid #e2e8f0;
+    }
+
+    .rcp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid #0f172a;
+    }
+
+    .rcp-company-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .rcp-logo-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background-color: #0284c7;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .receipt-sheet[data-rcp-mode="saida"] .rcp-logo-box {
+      background-color: #059669;
+    }
+
+    .rcp-company-name {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .rcp-company-contact {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    .rcp-meta-box {
+      text-align: right;
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 175px;
+    }
+
+    .rcp-number {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 2px;
+    }
+
+    .rcp-datetime {
+      font-size: 0.82rem;
+      color: #475569;
+      margin: 0;
+    }
+
+    .rcp-type-banner {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background-color: #e0f2fe;
+      border-left: 5px solid #0284c7;
+    }
+
+    .receipt-sheet[data-rcp-mode="saida"] .rcp-type-banner {
+      background-color: #d1fae5;
+      border-left-color: #059669;
+    }
+
+    .rcp-type-title {
+      margin: 0 0 3px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: #0c4a6e;
+    }
+
+    .receipt-sheet[data-rcp-mode="saida"] .rcp-type-title {
+      color: #064e3b;
+    }
+
+    .rcp-type-text {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #1e293b;
+    }
+
+    .rcp-section {
+      margin-top: 18px;
+    }
+
+    .rcp-section-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin: 0 0 6px;
+    }
+
+    .rcp-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 16px;
+      background-color: #ffffff;
+    }
+
+    .rcp-client-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+
+    .rcp-field-caption {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin: 0 0 2px;
+    }
+
+    .rcp-field-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .rcp-description {
+      min-height: 95px;
+      white-space: pre-wrap;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .rcp-financial-box {
+      margin-top: 18px;
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      padding: 14px 18px;
+      background-color: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .rcp-payment-details p {
+      margin: 0 0 4px;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    .rcp-payment-details p:last-child {
+      margin-bottom: 0;
+    }
+
+    .rcp-total-wrap {
+      text-align: right;
+    }
+
+    .rcp-total-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      margin: 0 0 2px;
+    }
+
+    .rcp-total-value {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rcp-obs-box {
+      background-color: #f8fafc;
+      font-size: 0.88rem;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+
+    .rcp-signatures {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+    }
+
+    .rcp-sig-line {
+      border-top: 1px solid #64748b;
+      padding-top: 6px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+
+    .rcp-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      text-align: center;
+      font-size: 0.76rem;
+      color: #64748b;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .topbar,
+      .container,
+      dialog,
+      .toast,
+      .pdf-capturing-banner {
+        display: none !important;
+      }
+
+      .pdf-stage {
+        display: block !important;
+        position: static !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      .receipt-sheet {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body data-mode="entrada">
+
+  <!-- Topo com acesso discreto às Configurações e atalho para Histórico -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="header-company-name">Notas Ar-Condicionado</h1>
+          <p class="brand-sub" id="header-company-sub">Emissão rápida de Entrada e Saída</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn-top" id="open-history-btn" aria-label="Ver histórico de notas">
+          <span>Histórico</span>
+          <span class="badge-count" id="history-count-badge">0</span>
+        </button>
+        <button type="button" class="btn-top" id="open-settings-btn" aria-label="Abrir configurações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Config</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Aviso amigável caso ainda não tenha configurado os dados do técnico -->
+    <div class="setup-banner" id="setup-banner" hidden>
+      <span>Cadastre seu nome, WhatsApp e PIX uma única vez para sair nas notas.</span>
+      <button type="button" class="setup-banner-btn" id="banner-settings-btn">Configurar</button>
+    </div>
+
+    <!-- BLOCO 1: Tipo de Nota -->
+    <section class="card" aria-labelledby="bloco-tipo-title">
+      <div class="block-header">
+        <h2 class="block-title" id="bloco-tipo-title">
+          <span class="block-step">1</span>
+          Tipo de Nota
+        </h2>
+      </div>
+
+      <div class="mode-grid" role="group" aria-label="Selecione o tipo de nota">
+        <button type="button" class="mode-btn" id="btn-mode-entrada" data-mode-select="entrada" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <polyline points="9 15 12 18 15 15"/>
+          </svg>
+          <span>Entrada / Orçamento</span>
+        </button>
+
+        <button type="button" class="mode-btn" id="btn-mode-saida" data-mode-select="saida" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <span>Saída / Recibo</span>
+        </button>
+      </div>
+
+      <div class="note-live-header" aria-live="polite">
+        <div class="note-live-top">
+          <span class="note-live-title" id="live-note-title">NOTA DE ENTRADA / ORÇAMENTO</span>
+          <span class="note-num-pill" id="live-note-number">Nº 0001</span>
+        </div>
+        <p class="note-live-desc" id="live-note-text">
+          Registro de entrada de equipamento e/ou orçamento de serviços técnicos de climatização.
+        </p>
+      </div>
+    </section>
+
+    <!-- BLOCO 2: Dados do Cliente -->
+    <section class="card" aria-labelledby="bloco-cliente-title">
+      <div class="block-header">
+        <h2 class="block-title" id="bloco-cliente-title">
+          <span class="block-step">2</span>
+          Dados do Cliente
+        </h2>
+      </div>
+
+      <div class="fields-grid two-cols">
+        <div class="field">
+          <label class="field-label" for="client-name">Nome do Cliente</label>
+          <input
+            type="text"
+            id="client-name"
+            class="input-control"
+            placeholder="Ex: Maria Oliveira"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="client-phone">WhatsApp do Cliente</label>
+          <input
+            type="tel"
+            id="client-phone"
+            class="input-control"
+            inputmode="numeric"
+            placeholder="(00) 00000-0000"
+            maxlength="15"
+            autocomplete="off"
+          >
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCO 3: Serviço / Equipamento -->
+    <section class="card" aria-labelledby="bloco-servico-title">
+      <div class="block-header">
+        <h2 class="block-title" id="bloco-servico-title">
+          <span class="block-step">3</span>
+          Serviço / Equipamento
+        </h2>
+      </div>
+
+      <div class="shortcuts-section">
+        <p class="shortcuts-hint">Toque nos atalhos para adicionar rapidamente:</p>
+        <div class="chips-wrap" id="shortcut-chips">
+          <button type="button" class="chip-btn chip-service" data-insert="Instalação" data-kind="service">+ Instalação</button>
+          <button type="button" class="chip-btn chip-service" data-insert="Desinstalação" data-kind="service">+ Desinstalação</button>
+          <button type="button" class="chip-btn chip-service" data-insert="Limpeza/Higienização" data-kind="service">+ Limpeza/Higienização</button>
+          <button type="button" class="chip-btn chip-service" data-insert="Carga de Gás" data-kind="service">+ Carga de Gás</button>
+          <button type="button" class="chip-btn chip-service" data-insert="Manutenção" data-kind="service">+ Manutenção</button>
+          <button type="button" class="chip-btn chip-service" data-insert="Infraestrutura" data-kind="service">+ Infraestrutura</button>
+          <button type="button" class="chip-btn chip-btu" data-insert="9.000 BTUs" data-kind="btu">+ 9.000 BTUs</button>
+          <button type="button" class="chip-btn chip-btu" data-insert="12.000 BTUs" data-kind="btu">+ 12.000 BTUs</button>
+          <button type="button" class="chip-btn chip-btu" data-insert="18.000 BTUs" data-kind="btu">+ 18.000 BTUs</button>
+          <button type="button" class="chip-btn chip-btu" data-insert="24.000 BTUs" data-kind="btu">+ 24.000 BTUs</button>
+          <button type="button" class="chip-btn chip-btu" data-insert="30.000 BTUs" data-kind="btu">+ 30.000 BTUs</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="service-desc">Descrição livre do serviço / aparelho</label>
+        <textarea
+          id="service-desc"
+          class="input-control"
+          placeholder="Toque nos botões acima ou escreva do seu jeito (marca, defeito, peças, local...)"
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- BLOCO 4: Valor e Forma de Pagamento -->
+    <section class="card" aria-labelledby="bloco-valor-title">
+      <div class="block-header">
+        <h2 class="block-title" id="bloco-valor-title">
+          <span class="block-step">4</span>
+          Valor e Pagamento
+        </h2>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="service-value" id="value-field-label">Valor do Orçamento / Serviço</label>
+        <div class="currency-wrapper">
+          <span class="currency-prefix" aria-hidden="true">R$</span>
+          <input
+            type="text"
+            id="service-value"
+            class="input-control currency-input"
+            inputmode="numeric"
+            value="0,00"
+            aria-label="Valor em reais"
+          >
+          <button type="button" class="clear-val-btn" id="clear-value-btn" title="Zerar valor" aria-label="Zerar valor">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label payment-label">Forma de Pagamento</span>
+        <div class="payment-grid" role="group" aria-label="Forma de pagamento">
+          <button type="button" class="pay-btn" data-payment="PIX" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 22 12 12 22 2 12 12 2"/>
+              <path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/>
+            </svg>
+            <span>PIX</span>
+          </button>
+
+          <button type="button" class="pay-btn" data-payment="Dinheiro" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <circle cx="12" cy="12" r="2.5"/>
+              <path d="M6 12h.01M18 12h.01"/>
+            </svg>
+            <span>Dinheiro</span>
+          </button>
+
+          <button type="button" class="pay-btn" data-payment="Cartão" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+            <span>Cartão</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AÇÕES FINAIS -->
+    <section class="actions-panel" aria-label="Ações da nota">
+      <div class="primary-actions-grid">
+        <button type="button" class="btn-action btn-pdf" id="btn-save-pdf">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Salvar / Baixar PDF</span>
+        </button>
+
+        <button type="button" class="btn-action btn-whatsapp" id="btn-send-whatsapp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          <span>Enviar no WhatsApp</span>
+        </button>
+      </div>
+
+      <div class="secondary-actions-row">
+        <button type="button" class="btn-new-note" id="btn-new-note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Nova Nota / Limpar Campos</span>
+        </button>
+
+        <button type="button" class="btn-print-native" id="btn-print-native" title="Abrir janela de impressão ou salvar PDF nativo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span>Imprimir</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- HISTÓRICO DAS ÚLTIMAS NOTAS -->
+    <section class="card history-card" id="historico-section" aria-labelledby="historico-title">
+      <div class="block-header">
+        <h2 class="block-title" id="historico-title">Últimas Notas Emitidas</h2>
+        <button type="button" class="btn-clear-history" id="btn-clear-all-history" hidden>Limpar tudo</button>
+      </div>
+
+      <div id="history-container">
+        <div class="history-empty">
+          Nenhuma nota salva ainda. Ao baixar PDF ou enviar no WhatsApp, ela fica registrada aqui.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE CONFIGURAÇÕES DO TÉCNICO -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <form id="settings-form" method="dialog">
+      <div class="dialog-header">
+        <h1 class="dialog-title" id="settings-dialog-title">Dados da Empresa / Técnico</h1>
+        <button type="button" class="dialog-close-btn" id="close-settings-btn" aria-label="Fechar configurações">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="field">
+          <label class="field-label" for="cfg-company">Nome da Empresa ou Técnico</label>
+          <input
+            type="text"
+            id="cfg-company"
+            class="input-control"
+            placeholder="Ex: Gelar Climatização - Marcos"
+            autofocus
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="cfg-phone">Seu Telefone / WhatsApp</label>
+          <input
+            type="tel"
+            id="cfg-phone"
+            class="input-control"
+            inputmode="numeric"
+            placeholder="(00) 00000-0000"
+            maxlength="15"
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="cfg-pix">Sua Chave PIX</label>
+          <input
+            type="text"
+            id="cfg-pix"
+            class="input-control"
+            placeholder="CPF, CNPJ, Celular, E-mail ou Aleatória"
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="cfg-obs">Observação Padrão / Garantia</label>
+          <textarea
+            id="cfg-obs"
+            class="input-control"
+            style="min-height: 92px;"
+            placeholder="Ex: Garantia de 90 dias para os serviços executados."
+          ></textarea>
+        </div>
+
+        <div class="backup-section">
+          <p class="backup-caption">Backup dos dados (configurações, histórico e numeração)</p>
+          <div class="backup-actions">
+            <button type="button" class="btn-backup" id="btn-export-backup">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Exportar Backup (JSON)</span>
+            </button>
+            <button type="button" class="btn-backup" id="btn-import-backup">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>Importar Backup</span>
+            </button>
+            <input type="file" id="import-backup-input" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-dialog" id="cancel-settings-btn">Cancelar</button>
+        <button type="submit" value="save" class="btn-dialog primary">Salvar Configurações</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL DE CONFIRMAÇÃO -->
+  <dialog id="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <form method="dialog">
+      <div class="dialog-header">
+        <h1 class="dialog-title" id="confirm-dialog-title">Confirmar ação</h1>
+      </div>
+      <div class="dialog-body">
+        <p id="confirm-dialog-msg" style="margin:0; font-size:1rem; color:var(--text-muted);"></p>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" value="cancel" class="btn-dialog" autofocus>Cancelar</button>
+        <button type="submit" value="confirm" class="btn-dialog danger" id="confirm-dialog-ok">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ÁREA DO DOCUMENTO PARA PDF E IMPRESSÃO (@media print) -->
+  <div class="pdf-stage" id="pdf-stage" aria-hidden="true">
+    <div class="pdf-capturing-banner">Gerando seu arquivo PDF...</div>
+    <article class="receipt-sheet" id="receipt-sheet" data-rcp-mode="entrada">
+      <header class="rcp-header">
+        <div class="rcp-company-wrap">
+          <div class="rcp-logo-box">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="rcp-company-name" id="rcp-company-name">Serviço Técnico de Climatização</h2>
+            <p class="rcp-company-contact" id="rcp-company-phone"></p>
+          </div>
+        </div>
+        <div class="rcp-meta-box">
+          <p class="rcp-number" id="rcp-note-number">Nº 0001</p>
+          <p class="rcp-datetime" id="rcp-datetime">22/12/2026 às 13:40</p>
+        </div>
+      </header>
+
+      <div class="rcp-type-banner">
+        <h3 class="rcp-type-title" id="rcp-type-title">NOTA DE ENTRADA / ORÇAMENTO</h3>
+        <p class="rcp-type-text" id="rcp-type-text">
+          Registro de entrada de equipamento e/ou orçamento de serviços técnicos de climatização.
+        </p>
+      </div>
+
+      <div class="rcp-section">
+        <p class="rcp-section-label">Dados do Cliente</p>
+        <div class="rcp-box rcp-client-grid">
+          <div>
+            <p class="rcp-field-caption">Cliente</p>
+            <p class="rcp-field-value" id="rcp-client-name">Não informado</p>
+          </div>
+          <div>
+            <p class="rcp-field-caption">Telefone / WhatsApp</p>
+            <p class="rcp-field-value" id="rcp-client-phone">Não informado</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rcp-section">
+        <p class="rcp-section-label">Descrição do Serviço / Equipamento</p>
+        <div class="rcp-box">
+          <p class="rcp-description" id="rcp-service-desc">—</p>
+        </div>
+      </div>
+
+      <div class="rcp-financial-box">
+        <div class="rcp-payment-details">
+          <p><strong>Forma de Pagamento:</strong> <span id="rcp-payment-method">PIX</span></p>
+          <p id="rcp-pix-row" hidden><strong>Chave PIX:</strong> <span id="rcp-pix-key"></span></p>
+        </div>
+        <div class="rcp-total-wrap">
+          <p class="rcp-total-label" id="rcp-total-label">Valor Estimado</p>
+          <p class="rcp-total-value" id="rcp-total-value">R$ 0,00</p>
+        </div>
+      </div>
+
+      <div class="rcp-section" id="rcp-obs-section">
+        <p class="rcp-section-label">Observações / Termos de Garantia</p>
+        <div class="rcp-box rcp-obs-box" id="rcp-obs-text"></div>
+      </div>
+
+      <div class="rcp-signatures">
+        <div class="rcp-sig-line" id="rcp-sig-tech">Responsável Técnico</div>
+        <div class="rcp-sig-line" id="rcp-sig-client">Assinatura do Cliente</div>
+      </div>
+
+      <footer class="rcp-footer">
+        Comprovante emitido eletronicamente — Climatização e Refrigeração
+      </footer>
+    </article>
+  </div>
+
+  <!-- Toast de aviso -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Chaves do localStorage
+      const STORAGE_KEYS = {
+        SETTINGS: 'climanota_settings_v1',
+        HISTORY: 'climanota_history_v1',
+        LAST_NUM: 'climanota_last_num_v1'
+      };
+
+      const MODE_CONTENT = {
+        entrada: {
+          title: 'NOTA DE ENTRADA / ORÇAMENTO',
+          text: 'Registro de entrada de equipamento e/ou orçamento de serviços técnicos de climatização.',
+          valueLabel: 'Valor do Orçamento (R$)',
+          rcpTotalLabel: 'Valor do Orçamento',
+          filePrefix: 'Orcamento'
+        },
+        saida: {
+          title: 'RECIBO DE SAÍDA / SERVIÇO EXECUTADO',
+          text: 'Declaramos que os serviços abaixo foram concluídos e o equipamento entregue em funcionamento, dando quitação pelo valor informado.',
+          valueLabel: 'Valor Total Recebido (R$)',
+          rcpTotalLabel: 'Valor Total',
+          filePrefix: 'Recibo'
+        }
+      };
+
+      const DEFAULT_SETTINGS = {
+        company: '',
+        phone: '',
+        pix: '',
+        obs: 'Garantia de 90 dias sobre o serviço executado.'
+      };
+
+      // Estado da sessão atual
+      let state = {
+        mode: 'entrada',
+        payment: 'PIX',
+        cents: 0,
+        activeNoteId: null,
+        activeNoteNum: null,
+        activeNoteCreatedAt: null
+      };
+
+      // Referências de elementos DOM
+      const el = {
+        body: document.body,
+        headerCompanyName: document.getElementById('header-company-name'),
+        headerCompanySub: document.getElementById('header-company-sub'),
+        setupBanner: document.getElementById('setup-banner'),
+        bannerSettingsBtn: document.getElementById('banner-settings-btn'),
+        openHistoryBtn: document.getElementById('open-history-btn'),
+        openSettingsBtn: document.getElementById('open-settings-btn'),
+
+        btnModeEntrada: document.getElementById('btn-mode-entrada'),
+        btnModeSaida: document.getElementById('btn-mode-saida'),
+        liveNoteTitle: document.getElementById('live-note-title'),
+        liveNoteNumber: document.getElementById('live-note-number'),
+        liveNoteText: document.getElementById('live-note-text'),
+
+        clientName: document.getElementById('client-name'),
+        clientPhone: document.getElementById('client-phone'),
+        shortcutChips: document.getElementById('shortcut-chips'),
+        serviceDesc: document.getElementById('service-desc'),
+
+        valueFieldLabel: document.getElementById('value-field-label'),
+        serviceValue: document.getElementById('service-value'),
+        clearValueBtn: document.getElementById('clear-value-btn'),
+        payButtons: Array.from(document.querySelectorAll('.pay-btn')),
+
+        btnSavePdf: document.getElementById('btn-save-pdf'),
+        btnSendWhatsapp: document.getElementById('btn-send-whatsapp'),
+        btnNewNote: document.getElementById('btn-new-note'),
+        btnPrintNative: document.getElementById('btn-print-native'),
+
+        historyCountBadge: document.getElementById('history-count-badge'),
+        historicoSection: document.getElementById('historico-section'),
+        historyContainer: document.getElementById('history-container'),
+        btnClearAllHistory: document.getElementById('btn-clear-all-history'),
+
+        settingsDialog: document.getElementById('settings-dialog'),
+        settingsForm: document.getElementById('settings-form'),
+        closeSettingsBtn: document.getElementById('close-settings-btn'),
+        cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
+        cfgCompany: document.getElementById('cfg-company'),
+        cfgPhone: document.getElementById('cfg-phone'),
+        cfgPix: document.getElementById('cfg-pix'),
+        cfgObs: document.getElementById('cfg-obs'),
+        btnExportBackup: document.getElementById('btn-export-backup'),
+        btnImportBackup: document.getElementById('btn-import-backup'),
+        importBackupInput: document.getElementById('import-backup-input'),
+
+        confirmDialog: document.getElementById('confirm-dialog'),
+        confirmDialogTitle: document.getElementById('confirm-dialog-title'),
+        confirmDialogMsg: document.getElementById('confirm-dialog-msg'),
+        confirmDialogOk: document.getElementById('confirm-dialog-ok'),
+
+        pdfStage: document.getElementById('pdf-stage'),
+        receiptSheet: document.getElementById('receipt-sheet'),
+        rcpCompanyName: document.getElementById('rcp-company-name'),
+        rcpCompanyPhone: document.getElementById('rcp-company-phone'),
+        rcpNoteNumber: document.getElementById('rcp-note-number'),
+        rcpDatetime: document.getElementById('rcp-datetime'),
+        rcpTypeTitle: document.getElementById('rcp-type-title'),
+        rcpTypeText: document.getElementById('rcp-type-text'),
+        rcpClientName: document.getElementById('rcp-client-name'),
+        rcpClientPhone: document.getElementById('rcp-client-phone'),
+        rcpServiceDesc: document.getElementById('rcp-service-desc'),
+        rcpPaymentMethod: document.getElementById('rcp-payment-method'),
+        rcpPixRow: document.getElementById('rcp-pix-row'),
+        rcpPixKey: document.getElementById('rcp-pix-key'),
+        rcpTotalLabel: document.getElementById('rcp-total-label'),
+        rcpTotalValue: document.getElementById('rcp-total-value'),
+        rcpObsSection: document.getElementById('rcp-obs-section'),
+        rcpObsText: document.getElementById('rcp-obs-text'),
+        rcpSigTech: document.getElementById('rcp-sig-tech'),
+        rcpSigClient: document.getElementById('rcp-sig-client'),
+
+        toast: document.getElementById('toast')
+      };
+
+      // ============================================================
+      // UTILITÁRIOS DE FORMATAÇÃO E MÁSCARAS
+      // ============================================================
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+        } catch (_) {
+          showToast('Aviso: armazenamento local indisponível.');
+        }
+      }
+
+      function getSettings() {
+        const saved = loadJSON(STORAGE_KEYS.SETTINGS, null);
+        return Object.assign({}, DEFAULT_SETTINGS, saved || {});
+      }
+
+      function getLastNoteNum() {
+        const n = parseInt(localStorage.getItem(STORAGE_KEYS.LAST_NUM) || '0', 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      }
+
+      function formatNoteNumber(num) {
+        return String(num).padStart(4, '0');
+      }
+
+      function formatPhoneMask(rawValue) {
+        let digits = String(rawValue || '').replace(/\D/g, '');
+        // Caso o técnico cole um número do WhatsApp com código +55 (12 ou 13 dígitos)
+        if (digits.length > 11 && digits.startsWith('55')) {
+          digits = digits.slice(2);
+        }
+        digits = digits.slice(0, 11);
+
+        if (digits.length === 0) return '';
+        if (digits.length <= 2) return '(' + digits;
+        if (digits.length <= 6) {
+          return '(' + digits.slice(0, 2) + ') ' + digits.slice(2);
+        }
+        if (digits.length <= 10) {
+          return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 6) + '-' + digits.slice(6);
+        }
+        return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 7) + '-' + digits.slice(7);
+      }
+
+      function formatCentsToBRLNumber(cents) {
+        const value = (cents || 0) / 100;
+        return value.toLocaleString('pt-BR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function formatCentsToBRLCurrency(cents) {
+        if (!cents || cents <= 0) return 'A combinar';
+        return 'R$ ' + formatCentsToBRLNumber(cents);
+      }
+
+      function formatDateTimeBR(isoString) {
+        const d = isoString ? new Date(isoString) : new Date();
+        const datePart = d.toLocaleDateString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+        const timePart = d.toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        return datePart + ' às ' + timePart;
+      }
+
+      function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        el.toast.textContent = message;
+        el.toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('is-visible');
+        }, 3000);
+      }
+
+      // ============================================================
+      // GERENCIAMENTO DE INTERFACE E MODO (ENTRADA / SAÍDA)
+      // ============================================================
+
+      function applySettingsToHeader() {
+        const cfg = getSettings();
+        const hasCompany = Boolean(cfg.company && cfg.company.trim());
+
+        el.headerCompanyName.textContent = hasCompany ? cfg.company.trim() : 'Notas Ar-Condicionado';
+        el.headerCompanySub.textContent = cfg.phone
+          ? 'WhatsApp: ' + cfg.phone
+          : 'Emissão rápida de Entrada e Saída';
+        el.setupBanner.hidden = hasCompany;
+      }
+
+      function updateNoteHeaderUI() {
+        const info = MODE_CONTENT[state.mode];
+        el.body.setAttribute('data-mode', state.mode);
+
+        el.btnModeEntrada.setAttribute('aria-pressed', String(state.mode === 'entrada'));
+        el.btnModeSaida.setAttribute('aria-pressed', String(state.mode === 'saida'));
+
+        el.liveNoteTitle.textContent = info.title;
+        el.liveNoteText.textContent = info.text;
+        el.valueFieldLabel.textContent = info.valueLabel;
+
+        const displayNum = state.activeNoteNum !== null
+          ? state.activeNoteNum
+          : getLastNoteNum() + 1;
+
+        el.liveNoteNumber.textContent = (state.activeNoteId ? 'Editando Nº ' : 'Nº ') + formatNoteNumber(displayNum);
+      }
+
+      function setMode(mode) {
+        if (mode !== 'entrada' && mode !== 'saida') return;
+        state.mode = mode;
+        updateNoteHeaderUI();
+      }
+
+      function setPayment(payment) {
+        state.payment = payment;
+        el.payButtons.forEach(function (btn) {
+          const isSelected = btn.getAttribute('data-payment') === payment;
+          btn.setAttribute('aria-pressed', String(isSelected));
+        });
+      }
+
+      // ============================================================
+      // ATALHOS RÁPIDOS DE SERVIÇO E BTUs
+      // ============================================================
+
+      function insertShortcutText(label, kind, btnElement) {
+        const current = el.serviceDesc.value;
+        const trimmedEnd = current.replace(/[ \t]+$/, '');
+
+        let nextValue = '';
+        if (!trimmedEnd.trim()) {
+          nextValue = kind === 'btu' ? 'Ar-condicionado ' + label : label;
+        } else if (kind === 'btu') {
+          // Se o último item for um serviço na mesma linha, anexa " - 12.000 BTUs"
+          if (trimmedEnd.endsWith('\n')) {
+            nextValue = trimmedEnd + 'Ar-condicionado ' + label;
+          } else {
+            nextValue = trimmedEnd + ' - ' + label;
+          }
+        } else {
+          // Novo serviço entra em nova linha organizada
+          if (trimmedEnd.endsWith('\n')) {
+            nextValue = trimmedEnd + label;
+          } else {
+            nextValue = trimmedEnd + '\n' + label;
+          }
+        }
+
+        el.serviceDesc.value = nextValue;
+        el.serviceDesc.scrollTop = el.serviceDesc.scrollHeight;
+
+        if (btnElement) {
+          btnElement.classList.add('chip-flash');
+          setTimeout(function () {
+            btnElement.classList.remove('chip-flash');
+          }, 160);
+        }
+      }
+
+      // ============================================================
+      // PERSISTÊNCIA DA NOTA E HISTÓRICO
+      // ============================================================
+
+      function getHistory() {
+        const list = loadJSON(STORAGE_KEYS.HISTORY, []);
+        return Array.isArray(list) ? list : [];
+      }
+
+      function hasAnyFormContent() {
+        return Boolean(
+          el.clientName.value.trim() ||
+          el.clientPhone.value.trim() ||
+          el.serviceDesc.value.trim() ||
+          state.cents > 0
+        );
+      }
+
+      function saveCurrentNoteToHistory() {
+        const nowIso = new Date().toISOString();
+        let noteNum = state.activeNoteNum;
+
+        if (noteNum === null) {
+          noteNum = getLastNoteNum() + 1;
+          try {
+            localStorage.setItem(STORAGE_KEYS.LAST_NUM, String(noteNum));
+          } catch (_) {}
+          state.activeNoteNum = noteNum;
+        }
+
+        const noteId = state.activeNoteId || ('note_' + Date.now() + '_' + noteNum);
+        state.activeNoteId = noteId;
+        state.activeNoteCreatedAt = nowIso;
+
+        const record = {
+          id: noteId,
+          num: noteNum,
+          mode: state.mode,
+          clientName: el.clientName.value.trim(),
+          clientPhone: el.clientPhone.value.trim(),
+          serviceDesc: el.serviceDesc.value.trim(),
+          cents: state.cents,
+          payment: state.payment,
+          updatedAt: nowIso
+        };
+
+        const history = getHistory();
+        const existingIndex = history.findIndex(function (item) {
+          return item.id === noteId;
+        });
+
+        if (existingIndex >= 0) {
+          history[existingIndex] = record;
+        } else {
+          history.unshift(record);
+        }
+
+        // Mantém as últimas 50 notas para desempenho leve
+        const trimmed = history.slice(0, 50);
+        saveJSON(STORAGE_KEYS.HISTORY, trimmed);
+
+        updateNoteHeaderUI();
+        renderHistory();
+        return record;
+      }
+
+      function renderHistory() {
+        const history = getHistory();
+        el.historyCountBadge.textContent = String(history.length);
+        el.btnClearAllHistory.hidden = history.length === 0;
+
+        if (history.length === 0) {
+          el.historyContainer.innerHTML =
+            '<div class="history-empty">' +
+            'Nenhuma nota salva ainda. Ao baixar PDF ou enviar no WhatsApp, ela fica registrada aqui.' +
+            '</div>';
+          return;
+        }
+
+        const html = history.map(function (item) {
+          const isEntrada = item.mode === 'entrada';
+          const badgeLabel = isEntrada ? 'Entrada / Orçamento' : 'Saída / Recibo';
+          const badgeClass = isEntrada ? 'entrada' : 'saida';
+          const activeClass = item.id === state.activeNoteId ? ' is-active' : '';
+          const clientLabel = item.clientName || 'Cliente sem nome';
+          const serviceFirstLine = (item.serviceDesc || 'Sem descrição').split('\n')[0];
+          const valFormatted = formatCentsToBRLCurrency(item.cents);
+
+          return (
+            '<div class="history-item' + activeClass + '">' +
+              '<div class="history-info">' +
+                '<div class="history-meta">' +
+                  '<strong>Nº ' + formatNoteNumber(item.num) + '</strong>' +
+                  '<span class="history-badge ' + badgeClass + '">' + badgeLabel + '</span>' +
+                  '<span class="history-date">' + escapeHTML(formatDateTimeBR(item.updatedAt)) + '</span>' +
+                '</div>' +
+                '<p class="history-client">' + escapeHTML(clientLabel) + ' • ' + escapeHTML(valFormatted) + '</p>' +
+                '<p class="history-summary">' + escapeHTML(serviceFirstLine) + ' (' + escapeHTML(item.payment || 'PIX') + ')</p>' +
+              '</div>' +
+              '<div class="history-actions">' +
+                '<button type="button" class="btn-hist reopen" data-action="reopen" data-id="' + escapeHTML(item.id) + '">Reabrir</button>' +
+                '<button type="button" class="btn-hist delete" data-action="delete" data-id="' + escapeHTML(item.id) + '" aria-label="Excluir nota Nº ' + formatNoteNumber(item.num) + '">Excluir</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        el.historyContainer.innerHTML = '<div class="history-list">' + html + '</div>';
+      }
+
+      function reopenNote(noteId) {
+        const history = getHistory();
+        const found = history.find(function (item) {
+          return item.id === noteId;
+        });
+        if (!found) return;
+
+        state.activeNoteId = found.id;
+        state.activeNoteNum = found.num;
+        state.activeNoteCreatedAt = found.updatedAt;
+        state.cents = found.cents || 0;
+
+        el.clientName.value = found.clientName || '';
+        el.clientPhone.value = found.clientPhone || '';
+        el.serviceDesc.value = found.serviceDesc || '';
+        el.serviceValue.value = formatCentsToBRLNumber(state.cents);
+
+        setMode(found.mode === 'saida' ? 'saida' : 'entrada');
+        setPayment(found.payment || 'PIX');
+        renderHistory();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Nota Nº ' + formatNoteNumber(found.num) + ' carregada!');
+      }
+
+      function clearFormForNewNote() {
+        state.activeNoteId = null;
+        state.activeNoteNum = null;
+        state.activeNoteCreatedAt = null;
+        state.cents = 0;
+
+        el.clientName.value = '';
+        el.clientPhone.value = '';
+        el.serviceDesc.value = '';
+        el.serviceValue.value = '0,00';
+
+        setPayment('PIX');
+        updateNoteHeaderUI();
+        renderHistory();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Campos limpos para nova nota!');
+      }
+
+      // ============================================================
+      // PREENCHIMENTO DO DOCUMENTO PDF / IMPRESSÃO
+      // ============================================================
+
+      function populateReceiptDOM(record) {
+        const cfg = getSettings();
+        const modeInfo = MODE_CONTENT[record.mode];
+        const companyName = (cfg.company || '').trim() || 'Serviço Técnico de Climatização';
+
+        el.receiptSheet.setAttribute('data-rcp-mode', record.mode);
+        el.rcpCompanyName.textContent = companyName;
+        el.rcpCompanyPhone.textContent = cfg.phone ? 'Telefone / WhatsApp: ' + cfg.phone : '';
+
+        el.rcpNoteNumber.textContent = 'Nº ' + formatNoteNumber(record.num);
+        el.rcpDatetime.textContent = formatDateTimeBR(record.updatedAt);
+
+        el.rcpTypeTitle.textContent = modeInfo.title;
+        el.rcpTypeText.textContent = modeInfo.text;
+
+        el.rcpClientName.textContent = record.clientName || 'Consumidor / Não informado';
+        el.rcpClientPhone.textContent = record.clientPhone || 'Não informado';
+        el.rcpServiceDesc.textContent = record.serviceDesc || 'Serviço técnico de ar-condicionado.';
+
+        el.rcpPaymentMethod.textContent = record.payment || 'A definir';
+
+        const pixKey = (cfg.pix || '').trim();
+        if (record.payment === 'PIX' && pixKey) {
+          el.rcpPixRow.hidden = false;
+          el.rcpPixKey.textContent = pixKey;
+        } else {
+          el.rcpPixRow.hidden = true;
+          el.rcpPixKey.textContent = '';
+        }
+
+        el.rcpTotalLabel.textContent = modeInfo.rcpTotalLabel;
+        el.rcpTotalValue.textContent = formatCentsToBRLCurrency(record.cents);
+
+        const obsText = (cfg.obs || '').trim();
+        if (obsText) {
+          el.rcpObsSection.hidden = false;
+          el.rcpObsText.textContent = obsText;
+        } else {
+          el.rcpObsSection.hidden = true;
+          el.rcpObsText.textContent = '';
+        }
+
+        el.rcpSigTech.textContent = companyName;
+        el.rcpSigClient.textContent = record.clientName || 'Assinatura do Cliente';
+      }
+
+      function buildSafeFilename(record) {
+        const modeInfo = MODE_CONTENT[record.mode];
+        const numStr = formatNoteNumber(record.num);
+        const cleanClient = (record.clientName || 'Cliente')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 28) || 'Cliente';
+        return modeInfo.filePrefix + '_' + numStr + '_' + cleanClient + '.pdf';
+      }
+
+      async function handleSavePDF(forceNativePrint) {
+        if (!hasAnyFormContent()) {
+          showToast('Preencha ao menos o cliente ou o serviço para emitir a nota.');
+          el.serviceDesc.focus();
+          return;
+        }
+
+        const record = saveCurrentNoteToHistory();
+        populateReceiptDOM(record);
+
+        // Se solicitado impressão nativa ou se estiver offline (sem html2pdf carregado)
+        if (forceNativePrint || typeof window.html2pdf !== 'function') {
+          window.print();
+          return;
+        }
+
+        const previousScrollY = window.scrollY;
+        el.btnSavePdf.disabled = true;
+        el.pdfStage.classList.add('is-capturing');
+        window.scrollTo(0, 0);
+
+        const filename = buildSafeFilename(record);
+        const options = {
+          margin: [8, 8, 8, 8],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 800,
+            backgroundColor: '#ffffff'
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        let pdfObj = null;
+        let pdfBlob = null;
+
+        try {
+          pdfObj = await window.html2pdf().set(options).from(el.receiptSheet).toPdf().get('pdf');
+          pdfBlob = pdfObj.output('blob');
+        } catch (_) {
+          // Fallback automático para janela de PDF/impressão nativa caso a renderização falhe
+          el.pdfStage.classList.remove('is-capturing');
+          el.btnSavePdf.disabled = false;
+          window.scrollTo(0, previousScrollY);
+          window.print();
+          return;
+        }
+
+        el.pdfStage.classList.remove('is-capturing');
+        el.btnSavePdf.disabled = false;
+        window.scrollTo(0, previousScrollY);
+
+        // Em dispositivos móveis compatíveis, tenta compartilhar o arquivo PDF via navigator.share()
+        const isMobileDevice = Boolean(
+          (navigator.userAgentData && navigator.userAgentData.mobile) ||
+          /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+        );
+
+        if (
+          isMobileDevice &&
+          pdfBlob &&
+          typeof File === 'function' &&
+          typeof navigator.share === 'function' &&
+          typeof navigator.canShare === 'function'
+        ) {
+          try {
+            const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [pdfFile] })) {
+              await navigator.share({
+                files: [pdfFile],
+                title: filename.replace(/\.pdf$/i, '')
+              });
+              showToast('PDF compartilhado: ' + filename);
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') {
+              showToast('Nota salva no histórico.');
+              return;
+            }
+            // Se falhar o share por outro motivo, segue para o fallback de download direto
+          }
+        }
+
+        try {
+          pdfObj.save(filename);
+          showToast('PDF baixado: ' + filename);
+        } catch (_) {
+          window.print();
+        }
+      }
+
+      // ============================================================
+      // ENVIO FORMATADO PARA WHATSAPP
+      // ============================================================
+
+      function buildWhatsAppMessage(record) {
+        const cfg = getSettings();
+        const isEntrada = record.mode === 'entrada';
+        const numStr = formatNoteNumber(record.num);
+        const dtStr = formatDateTimeBR(record.updatedAt);
+        const companyName = (cfg.company || '').trim() || 'Serviço Técnico de Climatização';
+
+        const headerTitle = isEntrada
+          ? '*NOTA DE ENTRADA / ORÇAMENTO - Nº ' + numStr + '*'
+          : '*RECIBO DE SAÍDA / SERVIÇO - Nº ' + numStr + '*';
+
+        const greeting = record.clientName
+          ? (isEntrada
+              ? 'Olá, *' + record.clientName + '*! Segue o resumo de entrada / orçamento do seu atendimento:'
+              : 'Olá, *' + record.clientName + '*! Muito obrigado pela confiança. Segue o recibo do serviço concluído:')
+          : (isEntrada
+              ? 'Olá! Segue o resumo de entrada / orçamento do atendimento:'
+              : 'Olá! Muito obrigado pela confiança. Segue o recibo do serviço concluído:');
+
+        const lines = [
+          headerTitle,
+          'Data: ' + dtStr,
+          '',
+          greeting,
+          '',
+          '*Serviço / Equipamento:*',
+          record.serviceDesc || 'Serviço técnico de ar-condicionado',
+          '',
+          '*Valor:* ' + formatCentsToBRLCurrency(record.cents),
+          '*Forma de Pagamento:* ' + (record.payment || 'A definir')
+        ];
+
+        const pixKey = (cfg.pix || '').trim();
+        if (record.payment === 'PIX' && pixKey) {
+          lines.push('', 'Chave PIX:', pixKey);
+        }
+
+        const obsText = (cfg.obs || '').trim();
+        if (obsText) {
+          lines.push('', '*Observações / Garantia:*', obsText);
+        }
+
+        const closingNote = isEntrada
+          ? '_Registro referente à entrada do equipamento / orçamento para aprovação._'
+          : '_Serviço concluído e equipamento entregue em pleno funcionamento._';
+
+        lines.push('', closingNote, '', '*' + companyName + '*');
+        if (cfg.phone && cfg.phone.trim()) {
+          lines.push('Contato: ' + cfg.phone.trim());
+        }
+
+        return lines.join('\n');
+      }
+
+      function handleSendWhatsApp() {
+        if (!hasAnyFormContent()) {
+          showToast('Preencha os dados da nota antes de enviar no WhatsApp.');
+          el.clientName.focus();
+          return;
+        }
+
+        let phoneDigits = el.clientPhone.value.replace(/\D/g, '');
+        if (phoneDigits.length > 11 && phoneDigits.startsWith('55')) {
+          phoneDigits = phoneDigits.slice(2);
+        }
+
+        if (phoneDigits.length < 10) {
+          showToast('Digite o WhatsApp do cliente com DDD (ex: 11 99999-9999).');
+          el.clientPhone.focus();
+          return;
+        }
+
+        const record = saveCurrentNoteToHistory();
+        const message = buildWhatsAppMessage(record);
+        const waUrl = 'https://wa.me/55' + phoneDigits + '?text=' + encodeURIComponent(message);
+
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      // ============================================================
+      // DIALOG DE CONFIRMAÇÃO E LIGHT-DISMISS FALLBACK
+      // ============================================================
+
+      let confirmCallback = null;
+
+      function askConfirmation(title, message, okLabel, onConfirm) {
+        el.confirmDialogTitle.textContent = title;
+        el.confirmDialogMsg.textContent = message;
+        el.confirmDialogOk.textContent = okLabel || 'Confirmar';
+        confirmCallback = onConfirm;
+        el.confirmDialog.returnValue = '';
+        el.confirmDialog.showModal();
+      }
+
+      el.confirmDialog.addEventListener('close', function () {
+        const val = el.confirmDialog.returnValue;
+        el.confirmDialog.returnValue = '';
+        const cb = confirmCallback;
+        confirmCallback = null;
+        if (val === 'confirm' && typeof cb === 'function') {
+          cb();
+        }
+      });
+
+      // Fallback de light-dismiss para navegadores sem suporte a closedby="any"
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        document.querySelectorAll('dialog[closedby="any"]').forEach(function (dlg) {
+          let pressedOutside = false;
+          const isOutside = function (e) {
+            const rect = dlg.getBoundingClientRect();
+            return (
+              e.clientX < rect.left ||
+              e.clientX > rect.right ||
+              e.clientY < rect.top ||
+              e.clientY > rect.bottom
+            );
+          };
+          dlg.addEventListener('pointerdown', function (e) {
+            pressedOutside = e.target === dlg && isOutside(e);
+          });
+          dlg.addEventListener('pointerup', function (e) {
+            if (pressedOutside && e.target === dlg && isOutside(e)) {
+              dlg.close();
+            }
+            pressedOutside = false;
+          });
+        });
+      }
+
+      // ============================================================
+      // EVENTOS E INICIALIZAÇÃO
+      // ============================================================
+
+      function openSettingsModal() {
+        const cfg = getSettings();
+        el.cfgCompany.value = cfg.company || '';
+        el.cfgPhone.value = cfg.phone || '';
+        el.cfgPix.value = cfg.pix || '';
+        el.cfgObs.value = cfg.obs || '';
+        el.settingsDialog.returnValue = '';
+        el.settingsDialog.showModal();
+      }
+
+      el.openSettingsBtn.addEventListener('click', openSettingsModal);
+      el.bannerSettingsBtn.addEventListener('click', openSettingsModal);
+
+      let historyHighlightTimer = null;
+      el.openHistoryBtn.addEventListener('click', function () {
+        el.historicoSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.historicoSection.classList.add('is-highlighted');
+        clearTimeout(historyHighlightTimer);
+        historyHighlightTimer = setTimeout(function () {
+          el.historicoSection.classList.remove('is-highlighted');
+        }, 1200);
+      });
+
+      // Exportar e Importar Backup (JSON)
+      el.btnExportBackup.addEventListener('click', function () {
+        const currentModalSettings = {
+          company: el.cfgCompany.value.trim(),
+          phone: formatPhoneMask(el.cfgPhone.value),
+          pix: el.cfgPix.value.trim(),
+          obs: el.cfgObs.value.trim()
+        };
+        saveJSON(STORAGE_KEYS.SETTINGS, currentModalSettings);
+        applySettingsToHeader();
+
+        const backupPayload = {
+          app: 'Notas Ar-Condicionado',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: currentModalSettings,
+          history: getHistory(),
+          lastNoteNum: getLastNoteNum()
+        };
+
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], {
+          type: 'application/json'
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'backup-notas-ar-' + dateTag + '.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+        showToast('Backup exportado com sucesso!');
+      });
+
+      el.btnImportBackup.addEventListener('click', function () {
+        el.importBackupInput.value = '';
+        el.importBackupInput.click();
+      });
+
+      el.importBackupInput.addEventListener('change', function () {
+        const file = el.importBackupInput.files && el.importBackupInput.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              throw new Error('Formato inválido');
+            }
+
+            const hasValidField =
+              'settings' in parsed || 'history' in parsed || 'lastNoteNum' in parsed;
+            if (!hasValidField) {
+              throw new Error('Arquivo sem dados do aplicativo');
+            }
+
+            if (parsed.settings && typeof parsed.settings === 'object') {
+              const cleanSettings = {
+                company: String(parsed.settings.company || '').trim(),
+                phone: formatPhoneMask(parsed.settings.phone || ''),
+                pix: String(parsed.settings.pix || '').trim(),
+                obs: String(parsed.settings.obs || '').trim()
+              };
+              saveJSON(STORAGE_KEYS.SETTINGS, cleanSettings);
+              el.cfgCompany.value = cleanSettings.company;
+              el.cfgPhone.value = cleanSettings.phone;
+              el.cfgPix.value = cleanSettings.pix;
+              el.cfgObs.value = cleanSettings.obs;
+            }
+
+            let maxHistoryNum = 0;
+            if (Array.isArray(parsed.history)) {
+              const cleanHistory = parsed.history
+                .filter(function (item) {
+                  return item && typeof item === 'object';
+                })
+                .map(function (item, idx) {
+                  const num = Math.max(1, parseInt(item.num, 10) || (idx + 1));
+                  if (num > maxHistoryNum) maxHistoryNum = num;
+                  return {
+                    id: String(item.id || ('note_imp_' + Date.now() + '_' + idx)),
+                    num: num,
+                    mode: item.mode === 'saida' ? 'saida' : 'entrada',
+                    clientName: String(item.clientName || '').trim(),
+                    clientPhone: formatPhoneMask(item.clientPhone || ''),
+                    serviceDesc: String(item.serviceDesc || '').trim(),
+                    cents: Math.max(0, parseInt(item.cents, 10) || 0),
+                    payment: String(item.payment || 'PIX'),
+                    updatedAt: item.updatedAt || new Date().toISOString()
+                  };
+                })
+                .slice(0, 50);
+              saveJSON(STORAGE_KEYS.HISTORY, cleanHistory);
+            }
+
+            const importedLastNum = parseInt(parsed.lastNoteNum, 10);
+            const safeLastNum = Math.max(
+              Number.isFinite(importedLastNum) && importedLastNum >= 0 ? importedLastNum : 0,
+              maxHistoryNum
+            );
+            try {
+              localStorage.setItem(STORAGE_KEYS.LAST_NUM, String(safeLastNum));
+            } catch (_) {}
+
+            state.activeNoteId = null;
+            state.activeNoteNum = null;
+            applySettingsToHeader();
+            updateNoteHeaderUI();
+            renderHistory();
+            showToast('Backup importado com sucesso!');
+          } catch (_) {
+            showToast('Arquivo de backup inválido.');
+          } finally {
+            el.importBackupInput.value = '';
+          }
+        };
+        reader.onerror = function () {
+          showToast('Erro ao ler o arquivo de backup.');
+        };
+        reader.readAsText(file);
+      });
+
+      el.closeSettingsBtn.addEventListener('click', function () {
+        el.settingsDialog.close();
+      });
+
+      el.cancelSettingsBtn.addEventListener('click', function () {
+        el.settingsDialog.close();
+      });
+
+      el.settingsForm.addEventListener('submit', function () {
+        const updated = {
+          company: el.cfgCompany.value.trim(),
+          phone: formatPhoneMask(el.cfgPhone.value),
+          pix: el.cfgPix.value.trim(),
+          obs: el.cfgObs.value.trim()
+        };
+        saveJSON(STORAGE_KEYS.SETTINGS, updated);
+        applySettingsToHeader();
+        showToast('Configurações salvas!');
+      });
+
+      // Alternância Entrada / Saída
+      el.btnModeEntrada.addEventListener('click', function () {
+        setMode('entrada');
+      });
+
+      el.btnModeSaida.addEventListener('click', function () {
+        setMode('saida');
+      });
+
+      // Máscara automática de WhatsApp (00) 00000-0000
+      el.clientPhone.addEventListener('input', function () {
+        el.clientPhone.value = formatPhoneMask(el.clientPhone.value);
+      });
+
+      el.cfgPhone.addEventListener('input', function () {
+        el.cfgPhone.value = formatPhoneMask(el.cfgPhone.value);
+      });
+
+      // Atalhos rápidos de Serviço / BTUs
+      el.shortcutChips.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-insert]');
+        if (!btn) return;
+        const text = btn.getAttribute('data-insert');
+        const kind = btn.getAttribute('data-kind');
+        insertShortcutText(text, kind, btn);
+      });
+
+      // Máscara automática de moeda (R$)
+      function moveCurrencyCaretToEnd() {
+        const len = el.serviceValue.value.length;
+        try {
+          el.serviceValue.setSelectionRange(len, len);
+        } catch (_) {}
+      }
+
+      el.serviceValue.addEventListener('input', function () {
+        const digits = el.serviceValue.value.replace(/\D/g, '').slice(0, 10);
+        state.cents = digits ? parseInt(digits, 10) : 0;
+        el.serviceValue.value = formatCentsToBRLNumber(state.cents);
+        moveCurrencyCaretToEnd();
+      });
+
+      el.serviceValue.addEventListener('focus', function () {
+        setTimeout(moveCurrencyCaretToEnd, 0);
+      });
+
+      el.serviceValue.addEventListener('click', moveCurrencyCaretToEnd);
+
+      el.clearValueBtn.addEventListener('click', function () {
+        state.cents = 0;
+        el.serviceValue.value = '0,00';
+        el.serviceValue.focus();
+      });
+
+      // Botões de forma de pagamento
+      el.payButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPayment(btn.getAttribute('data-payment'));
+        });
+      });
+
+      // Ações principais
+      el.btnSavePdf.addEventListener('click', function () {
+        handleSavePDF(false);
+      });
+
+      el.btnPrintNative.addEventListener('click', function () {
+        handleSavePDF(true);
+      });
+
+      el.btnSendWhatsapp.addEventListener('click', handleSendWhatsApp);
+
+      el.btnNewNote.addEventListener('click', function () {
+        // Se tem dados preenchidos ainda não salvos no histórico, confirma antes de limpar
+        if (hasAnyFormContent() && state.activeNoteId === null) {
+          askConfirmation(
+            'Limpar campos?',
+            'Esta nota ainda não foi salva. Deseja limpar os campos e iniciar uma nova nota?',
+            'Limpar campos',
+            clearFormForNewNote
+          );
+          return;
+        }
+        clearFormForNewNote();
+      });
+
+      // Ações do Histórico (Reabrir / Excluir)
+      el.historyContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'reopen') {
+          reopenNote(id);
+        } else if (action === 'delete') {
+          askConfirmation(
+            'Excluir nota do histórico?',
+            'Tem certeza que deseja remover esta nota do histórico deste aparelho?',
+            'Excluir',
+            function () {
+              const filtered = getHistory().filter(function (item) {
+                return item.id !== id;
+              });
+              saveJSON(STORAGE_KEYS.HISTORY, filtered);
+              if (state.activeNoteId === id) {
+                state.activeNoteId = null;
+                state.activeNoteNum = null;
+                updateNoteHeaderUI();
+              }
+              renderHistory();
+              showToast('Nota removida do histórico.');
+            }
+          );
+        }
+      });
+
+      el.btnClearAllHistory.addEventListener('click', function () {
+        askConfirmation(
+          'Apagar todo o histórico?',
+          'Todas as notas salvas na lista abaixo serão apagadas deste navegador.',
+          'Apagar tudo',
+          function () {
+            saveJSON(STORAGE_KEYS.HISTORY, []);
+            state.activeNoteId = null;
+            state.activeNoteNum = null;
+            updateNoteHeaderUI();
+            renderHistory();
+            showToast('Histórico limpo.');
+          }
+        );
+      });
+
+      // Inicialização
+      applySettingsToHeader();
+      updateNoteHeaderUI();
+      renderHistory();
+
+      // Registro do Service Worker (PWA offline-first)
+      if (
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+      ) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
